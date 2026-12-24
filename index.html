@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>خطفوها</title>
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3eee6;--card:#fff;--ink:#241a2e;--a:#7a1f3d;--b:#0d6b6e;--gold:#e8a825;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1b1422;--card:#2a2034;--ink:#f3eee6;--a:#c2486c;--b:#2a9da0;color-scheme:dark}}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Tajawal,sans-serif}
+main{max-width:660px;margin:auto;padding:16px}
+h1,h2,h3{font-family:Lalezar,Tajawal,sans-serif;font-weight:400;margin:8px 0}
+h1{font-size:2.7rem;text-align:center}
+button,input{font:inherit;color:var(--ink);background:var(--card);border:2px solid transparent;border-radius:12px;padding:10px 12px}
+button{cursor:pointer}button:disabled{opacity:.35;cursor:default}
+button:focus-visible{outline:3px solid var(--gold)}
+input{width:100%;margin-bottom:8px;border-color:rgba(128,128,128,.25)}
+.grid{display:flex;flex-wrap:wrap;gap:8px}
+.on{border-color:var(--gold);background:var(--gold);color:#241a2e;font-weight:700}
+.go{width:100%;margin-top:14px;background:var(--gold);color:#241a2e;font-weight:700;font-size:1.15rem}
+.scores{display:flex;gap:8px}
+.team{flex:1;padding:10px;border-radius:14px;background:var(--a);color:#fff;text-align:center;border:4px solid transparent}
+.team+.team{background:var(--b)}
+.team b{display:block;font:2.1rem Lalezar,sans-serif}
+.turn{border-color:var(--gold)}
+.row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.row button{font:1.35rem Lalezar,sans-serif}
+.tile{width:calc(50% - 4px);padding:8px;text-align:center}
+.cat{background:var(--card);border-radius:14px;padding:12px;margin:12px 0;text-align:center}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.two button{width:100%;margin-top:6px;font:1.45rem Lalezar,sans-serif;background:var(--a);color:#fff}
+.two .t1 button{background:var(--b)}
+.q{background:var(--card);border-radius:16px;padding:22px 16px;text-align:center;margin:12px 0}
+.q{font-size:1.35rem}
+.pill{display:inline-block;background:rgba(232,168,37,.22);padding:2px 10px;border-radius:999px;font-size:.9rem;margin-bottom:6px}
+.buzz{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.buzz button{font-size:1.1rem;font-weight:700}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const D = {
+  "السعودية": {
+    "المنطقة الوسطى": ["وش عاصمة السعودية؟|الرياض", "وش عاصمة القصيم؟|بريدة", "وش الحي التاريخي في الدرعية؟|حي الطريف"],
+    "المنطقة الغربية": ["عروس البحر الأحمر؟|جدة", "المدينة المشهورة بالورد؟|الطائف", "الحي التاريخي في جدة؟|البلد"],
+    "المنطقة الشرقية": ["مقر إمارة الشرقية؟|الدمام", "أشهر واحة نخيل في الشرقية؟|الأحساء", "أول بئر نفط تجاري؟|الظهران"],
+    "المنطقة الجنوبية": ["عاصمة عسير؟|أبها", "جزر فرسان تتبع أي منطقة؟|جازان", "قرية ذي عين في أي منطقة؟|الباحة"],
+    "المنطقة الشمالية": ["منطقة الزيتون؟|الجوف", "مشروع نيوم في أي منطقة؟|تبوك", "عاصمة الحدود الشمالية؟|عرعر"]
+  },
+  "الكورة": {
+    "الدوري السعودي": ["لقب الزعيم؟|الهلال", "لقب العميد؟|الاتحاد", "لقب فارس الدهناء؟|الاتفاق"],
+    "الدوريات العالمية": ["دوري ليفربول؟|الإنجليزي", "ملعب برشلونة التاريخي؟|كامب نو", "بطل الدوري الإنجليزي 2003-2004 بلا خسارة؟|أرسنال"],
+    "كأس العالم": ["مستضيف كأس العالم 2022؟|قطر", "الأكثر تتويجاً بكأس العالم؟|البرازيل", "صاحب هدف 1994 ضد بلجيكا؟|سعيد العويران"],
+    "خمّن اللاعب": ["برتغالي رقم 7 ولعب للنصر؟|كريستيانو رونالدو", "الذئب السعودي؟|سامي الجابر", "حارس إيطالي ملقب بجيجي؟|بوفون"]
+  },
+  "إسلاميات": {
+    "القرآن": ["أطول سورة؟|البقرة", "تعدل ثلث القرآن؟|الإخلاص", "فيها البسملة مرتين؟|النمل"],
+    "السيرة": ["مولد النبي ﷺ؟|مكة", "غار أول الوحي؟|غار حراء", "غزوة بدر أي سنة هجرية؟|السنة الثانية"],
+    "قصص الأنبياء": ["بنى السفينة؟|نوح عليه السلام", "ابتلعه الحوت؟|يونس عليه السلام", "أُلقي في الجب؟|يوسف عليه السلام"]
+  },
+  "تاريخ وجغرافيا": {
+    "تاريخ السعودية": ["اليوم الوطني؟|23 سبتمبر", "سنة التوحيد الميلادية؟|1932", "يوم التأسيس؟|22 فبراير"],
+    "دول وعواصم": ["عاصمة اليابان؟|طوكيو", "عاصمة أستراليا؟|كانبرا", "عاصمة كازاخستان؟|أستانا"],
+    "معالم": ["برج إيفل؟|فرنسا", "تاج محل؟|الهند", "ماتشو بيتشو؟|بيرو"]
+  },
+  "تراث": {
+    "أمثال شعبية": ["مد رجولك على قد...|لحافك", "اللي ما يعرف الصقر...|يشويه", "الجار قبل...|الدار"],
+    "أكلات": ["أساس الكبسة؟|الرز", "المغش في قدر حجري؟|أكلة جنوبية", "المعصوب من خبز وموز وعسل؟|أكلة حجازية"],
+    "كلمات قديمة": ["الدريشة؟|النافذة", "الماعون؟|الصحن أو الإناء", "السراج؟|المصباح"]
+  },
+  "ترفيه": {
+    "مسلسلات خليجية": ["طاش ما طاش لبطولة من؟|ناصر القصبي وعبدالله السدحان", "بطلة خالتي قماشة؟|حياة الفهد", "بطل درب الزلق؟|عبدالحسين عبدالرضا"],
+    "أنمي": ["بطل ون بيس؟|لوفي", "قرية ناروتو؟|كونوها", "مؤلف دراغون بول؟|أكيرا تورياما"],
+    "ألعاب فيديو": ["لعبة البناء بالمكعبات؟|ماين كرافت", "أخو ماريو؟|لويجي", "مطور GTA؟|روكستار"]
+  },
+  "منوعات": {
+    "ألغاز": ["له أسنان وما يعض؟|المشط", "كل ما أخذت منه كبر؟|الحفرة", "يمشي بلا رجلين ويبكي بلا عيون؟|السحاب"],
+    "علوم": ["أقرب كوكب للشمس؟|عطارد", "رمز الذهب؟|Au", "عدد عظام البالغ؟|206"],
+    "سيارات": ["صناعة تويوتا؟|اليابان", "شعار أربع حلقات؟|أودي", "شعار فيراري؟|الحصان"]
+  }
+};
+
+const MODES = {
+  "كلاسيكي": "دور فريقين، ٢٠٠ / ٤٠٠ / ٦٠٠ مع إمكانية الاعتراض والسرقة.",
+  "من الأسرع": "زر خطفوها شغال! أول من يضغط يثبت اسمه للتحكيم.",
+  "القاضية": "نقاط مضاعفة؛ الصح يضيف والغلط يخصم من نفس الفريق.",
+  "المزاد": "زايد على النقاط (أقل شيء قيمة السؤال)، وأعلى عرض ينفذ."
+};
+
+const app = document.getElementById('app');
+const esc = s => String(s).replace(/[&<>"]/g, c => '&#'+c.charCodeAt(0)+';');
+const val = i => (i % 3 + 1) * 200;
+
+let names = ['الفريق الأول', 'الفريق الثاني'];
+let mode = 'كلاسيكي';
+let S = null, clock = null;
+
+function findCat(k){
+  for(const g of Object.values(D)) if(g[k]) return g[k];
+  return [];
+}
+
+function start(){
+  S = {
+    s: 'pick', cats: [], used: {}, pts: [0,0], turn: 0,
+    cur: null, show: false, end: 0, buzz: null, bid: 0, bidder: 0
+  };
+  draw();
+}
+
+function draw(){
+  clearInterval(clock);
+  paint();
+  const el = document.getElementById('tm');
+  if(el && S?.end){
+    const tick = () => {
+      const n = Math.max(0, Math.ceil((S.end - Date.now()) / 1000));
+      el.textContent = n ? '⏱️ ' + n : 'انتهى الوقت';
+    };
+    tick();
+    clock = setInterval(tick, 250);
+  }
+}
+
+function paint(){
+  if(S.s === 'pick'){
+    app.innerHTML = `
+      <h1>خطفوها</h1>
+      <p>اختاروا ٦ فئات، واللي ماسك الجوال هو الحكم.</p>
+      ${[0,1].map(i => `<input data-n="${i}" value="${esc(names[i])}" aria-label="اسم الفريق">`).join('')}
+      <h3>الطور</h3>
+      <div class="grid">${Object.keys(MODES).map(m => `<button data-m="${m}" class="${m===mode?'on':''}">${m}</button>`).join('')}</div>
+      <p>${MODES[mode]}</p>
+      ${Object.entries(D).map(([g,c]) => `
+        <h3>${g}</h3>
+        <div class="grid">${Object.keys(c).map(k => `<button data-c="${k}" class="tile ${S.cats.includes(k)?'on':''}">${k}</button>`).join('')}</div>
+      `).join('')}
+      <button class="go" data-go ${S.cats.length===6?'':'disabled'}>ابدأ اللعب (${S.cats.length} من ٦)</button>
+    `;
+    return;
+  }
+
+  const scores = `<div class="scores">${[0,1].map(i => `<div class="team ${S.turn===i&&S.s!=='end'?'turn':''}">${esc(names[i])}<b>${S.pts[i]}</b></div>`).join('')}</div>`;
+
+  if(S.s === 'board'){
+    const total = S.cats.length * 6;
+    const done = Object.keys(S.used).length;
+    app.innerHTML = scores + `<p>اللوحة (${done}/${total}) — الطور: <b>${mode}</b></p>` +
+      S.cats.map(k => `
+        <div class="cat">
+          <h3>${k}</h3>
+          <div class="two">
+            ${[0,1].map(c => `<div class="${c?'t1':''}">${[0,1,2].map(i => {
+              const id = k+':'+(c*3+i);
+              return `<button data-q="${id}" ${S.used[id]?'disabled':''}>${val(i)}</button>`;
+            }).join('')}</div>`).join('')}
+          </div>
+        </div>
+      `).join('') + `<button class="go" data-end>إنهاء اللعبة</button>`;
+    return;
+  }
+
+  if(S.s === 'bid'){
+    const base = val(+S.cur.split(':')[1]);
+    const current = Math.max(base, S.bid);
+    app.innerHTML = scores + `
+      <div class="q">
+        <div class="pill">طور المزاد — ${S.cur.split(':')[0]}</div>
+        <h2>أعلى عرض: ${current} (${esc(names[S.bidder])})</h2>
+        <div class="buzz">
+          ${[0,1].map(t => `<button data-bid="${t}" data-add="200">زايد ${esc(names[t])} (+200)</button>`).join('')}
+        </div>
+        <button class="go" data-startq>ثبّت المزاد وافتح السؤال</button>
+      </div>
+    `;
+    return;
+  }
+
+  if(S.s === 'q'){
+    const [k, idxStr] = S.cur.split(':');
+    const idx = +idxStr;
+    const list = findCat(k);
+    const [q, a] = (list[idx % list.length] || 'سؤال|جواب').split('|');
+    const pts = mode === 'المزاد' ? Math.max(val(idx), S.bid) : val(idx) * (mode === 'القاضية' ? 2 : 1);
+
+    app.innerHTML = scores + `
+      <div class="q">
+        <div class="pill">${k} — ${mode} (${pts} نقطة)</div>
+        <p id="tm" ${S.show?'hidden':''}></p>
+        <h2>${q}</h2>
+        ${S.show ? `<h2>الجواب: ${a}</h2>` : ''}
+        ${mode === 'من الأسرع' && !S.show ? `
+          <div class="buzz">
+            ${[0,1].map(t => `<button data-buzz="${t}" class="${S.buzz===t?'on':''}">خطفها ${esc(names[t])}</button>`).join('')}
+          </div>
+          ${S.buzz !== null ? `<p>المثبّت للتحكيم: <b>${esc(names[S.buzz])}</b></p>` : ''}
+        ` : ''}
+      </div>
+      ${!S.show
+        ? `<button class="go" data-show>اعرض الجواب</button>`
+        : mode === 'القاضية'
+          ? `<p>نتيجة ${esc(names[S.turn])}؟</p><div class="row"><button data-k="1">صح (+${pts})</button><button data-k="-1">غلط (-${pts})</button><button data-k="0">ولا أحد</button></div>`
+          : `<p>مين أخذ النقطة؟</p><div class="row">${[0,1].map(t => `<button data-win="${t}">${esc(names[t])}</button>`).join('')}<button data-win="-1">ولا أحد</button></div>`
+      }
+    `;
+    return;
+  }
+
+  const [x, y] = S.pts;
+  app.innerHTML = scores + `
+    <div class="q"><h1>${x===y ? 'تعادل!' : 'الفايز: ' + esc(names[x>y?0:1])}</h1></div>
+    <button class="go" data-new>لعبة جديدة</button>
+  `;
+}
+
+app.oninput = e => {
+  if(e.target.dataset.n !== undefined) names[+e.target.dataset.n] = e.target.value;
+};
+
+app.onclick = e => {
+  const b = e.target.closest('button');
+  if(!b || b.disabled) return;
+  const d = b.dataset;
+
+  if(d.m){ mode = d.m; draw(); }
+  else if(d.c){
+    const i = S.cats.indexOf(d.c);
+    if(i > -1) S.cats.splice(i,1);
+    else if(S.cats.length < 6) S.cats.push(d.c);
+    draw();
+  }
+  else if('go' in d){ S.s = 'board'; draw(); }
+  else if(d.q){
+    S.cur = d.q; S.show = false; S.buzz = null; S.bid = val(+d.q.split(':')[1]); S.bidder = S.turn;
+    S.end = Date.now() + (mode === 'من الأسرع' ? 15000 : 30000);
+    S.s = mode === 'المزاد' ? 'bid' : 'q';
+    draw();
+  }
+  else if(d.bid !== undefined){
+    S.bid = Math.max(val(+S.cur.split(':')[1]), S.bid) + (+d.add || 200);
+    S.bidder = +d.bid;
+    draw();
+  }
+  else if('startq' in d){
+    S.turn = S.bidder;
+    S.end = Date.now() + 30000;
+    S.s = 'q';
+    draw();
+  }
+  else if(d.buzz !== undefined){
+    if(S.buzz === null){ S.buzz = +d.buzz; draw(); }
+  }
+  else if('show' in d){ S.show = true; draw(); }
+  else if(d.k !== undefined){
+    const k = +d.k;
+    const idx = +S.cur.split(':')[1];
+    const pts = val(idx) * 2;
+    if(k === 1) S.pts[S.turn] += pts;
+    else if(k === -1) S.pts[S.turn] -= pts;
+    S.used[S.cur] = 1;
+    S.turn = 1 - S.turn;
+    S.s = Object.keys(S.used).length >= S.cats.length * 6 ? 'end' : 'board';
+    draw();
+  }
+  else if(d.win !== undefined){
+    const w = +d.win;
+    const idx = +S.cur.split(':')[1];
+    const pts = mode === 'المزاد' ? Math.max(val(idx), S.bid) : val(idx);
+    if(w >= 0){
+      S.pts[w] += pts;
+      S.turn = w;
+    } else if(mode === 'المزاد'){
+      S.pts[S.bidder] -= pts;
+      S.pts[1 - S.bidder] += pts;
+    }
+    S.used[S.cur] = 1;
+    S.s = Object.keys(S.used).length >= S.cats.length * 6 ? 'end' : 'board';
+    draw();
+  }
+  else if('end' in d){ S.s = 'end'; draw(); }
+  else if('new' in d){ start(); }
+};
+
+start();
+</script>
+</body>
+</html>
