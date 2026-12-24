@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1" />
+  <title>مباراة الليلة — واجهة الألعاب</title>
+  <style>
+    :root{
+      --bg:#090d16; --card:#121a2b; --card2:#18233a; --border:#273756;
+      --text:#f8fafc; --muted:#94a3b8; --accent:#22c55e; --danger:#ef4444; --gold:#f59e0b;
+    }
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:radial-gradient(circle at top,#172554 0%,var(--bg) 60%);color:var(--text);min-height:100vh;padding:16px}
+    .wrap{max-width:680px;margin:0 auto;display:grid;gap:14px}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:18px}
+    h1,h2,h3{margin:0}
+    .muted{color:var(--muted);font-size:13px;margin-top:4px}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    @media (max-width:520px){.row{grid-template-columns:1fr}}
+    input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:#0c1220;color:var(--text);font-size:15px}
+    .colors{display:flex;gap:6px;margin-top:8px}
+    .dot{width:24px;height:24px;border-radius:999px;border:2px solid transparent;cursor:pointer}
+    .dot.active{border-color:#fff;transform:scale(1.1)}
+    .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+    @media (max-width:520px){.modes{grid-template-columns:1fr}}
+    .mode{background:var(--card2);border:1px solid var(--border);border-radius:14px;padding:12px;cursor:pointer;text-align:right}
+    .mode.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+    .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+    .chip{background:var(--card2);border:1px solid var(--border);border-radius:999px;padding:8px 13px;font-size:13px;cursor:pointer;user-select:none}
+    .chip.picked{background:#1d4ed8;border-color:#60a5fa}
+    .chip.banned{background:#450a0a;border-color:var(--danger);color:#fecaca;text-decoration:line-through}
+    .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+    button{border:0;border-radius:14px;padding:12px 16px;font-weight:700;font-size:15px;cursor:pointer}
+    .btn-primary{background:var(--accent);color:#052e16;flex:1}
+    .btn-sec{background:var(--card2);color:var(--text);border:1px solid var(--border)}
+    .route{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+    .stop{background:#0c1220;border:1px solid var(--border);padding:8px 12px;border-radius:12px;font-size:13px}
+    .stop.done{border-color:var(--gold);color:#fde68a}
+    .overlay{position:fixed;inset:0;background:rgba(4,7,14,.92);display:none;place-items:center;padding:20px;z-index:50}
+    .overlay.show{display:grid}
+    .match-box{max-width:460px;width:100%;background:var(--card);border:1px solid var(--border);border-radius:24px;padding:26px;text-align:center}
+    .vs{display:flex;justify-content:space-around;align-items:center;margin:18px 0;font-size:20px;font-weight:800}
+    .count{font-size:64px;font-weight:900;color:var(--accent);margin:10px 0}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>مباراة الليلة</h1>
+      <div class="muted">اختر الجو، حدّد الفئات (مع حظر واحد لكل فريق)، ثم انطلق</div>
+    </div>
+
+    <div class="card">
+      <h3>1. الفرق والألوان</h3>
+      <div class="row" style="margin-top:10px">
+        <div>
+          <input id="t1Name" value="الفريق الأول" placeholder="اسم الفريق الأول" />
+          <div class="colors" id="c1"></div>
+        </div>
+        <div>
+          <input id="t2Name" value="الفريق الثاني" placeholder="اسم الفريق الثاني" />
+          <div class="colors" id="c2"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>2. جو الجلسة</h3>
+      <div class="modes" id="modes">
+        <div class="mode active" data-game="المخبر السري"><strong>ضحك وحركة</strong><div class="muted">المخبر السري</div></div>
+        <div class="mode" data-game="الرابط العجيب"><strong>تحدي وسرعة</strong><div class="muted">الرابط العجيب</div></div>
+        <div class="mode" data-game="مزاد المعلومات"><strong>حماس ومخاطرة</strong><div class="muted">مزاد المعلومات</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>3. الفئات (اضغط لاختيارها — زر الحظر يبدّل وضع الحظر)</h3>
+      <div class="muted" id="banHint">الحظر متاح: 2 بطاقة (واحدة لكل فريق)</div>
+      <div class="chips" id="cats"></div>
+      <div class="actions">
+        <button class="btn-sec" id="toggleBanBtn" type="button">وضع الحظر: مغلق</button>
+        <button class="btn-sec" id="randomBtn" type="button">ماكينة الحظ (اختيار عشوائي)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>4. الطريق إلى الكأس</h3>
+      <div class="route" id="route"></div>
+      <div class="actions">
+        <button class="btn-primary" id="startBtn" type="button">ابدأ المباراة</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay">
+    <div class="match-box">
+      <div class="muted" id="mMode">الطور</div>
+      <div class="vs">
+        <span id="mT1">الفريق الأول</span>
+        <span>×</span>
+        <span id="mT2">الفريق الثاني</span>
+      </div>
+      <div class="muted" id="mCats"></div>
+      <div class="count" id="count">3</div>
+      <button class="btn-sec" id="cancelBtn" type="button">إلغاء</button>
+    </div>
+  </div>
+
+  <script>
+    const palette = ['#3b82f6','#ef4444','#22c55e','#f59e0b','#a855f7','#06b6d4'];
+    const categories = [
+      'الكرة السعودية','كأس العالم','أفلام مشهورة','دوري أبطال أوروبا',
+      'مسلسلات خليجية','ألعاب الطفولة','أكلات شعبية','عواصم ومعالم'
+    ];
+    let c1 = palette[0], c2 = palette[1];
+    let game = 'المخبر السري';
+    let banMode = false;
+    let picked = new Set(['الكرة السعودية','كأس العالم','أفلام مشهورة']);
+    let banned = new Set();
+
+    function makePalette(elId, getVal, setVal){
+      const el = document.getElementById(elId);
+      el.innerHTML = '';
+      palette.forEach(hex=>{
+        const d = document.createElement('button');
+        d.type = 'button';
+        d.className = 'dot' + (getVal()===hex ? ' active':'');
+        d.style.background = hex;
+        d.onclick = ()=>{ setVal(hex); renderAll(); };
+        el.appendChild(d);
+      });
+    }
+
+    function renderCats(){
+      const el = document.getElementById('cats');
+      el.innerHTML = '';
+      categories.forEach(cat=>{
+        const b = document.createElement('button');
+        b.type = 'button';
+        const isBan = banned.has(cat);
+        const isPick = picked.has(cat);
+        b.className = 'chip' + (isBan ? ' banned' : isPick ? ' picked' : '');
+        b.textContent = (isBan ? '🚫 ' : isPick ? '✓ ' : '') + cat;
+        b.onclick = ()=>{
+          if(banMode){
+            if(banned.has(cat)) banned.delete(cat);
+            else if(banned.size < 2){ banned.add(cat); picked.delete(cat); }
+          } else {
+            if(banned.has(cat)) return;
+            if(picked.has(cat)) picked.delete(cat);
+            else picked.add(cat);
+          }
+          renderAll();
+        };
+        el.appendChild(b);
+      });
+      document.getElementById('banHint').textContent = `الحظر المستخدم: ${banned.size} من 2`;
+    }
+
+    function renderRoute(){
+      const list = [...picked].filter(x=>!banned.has(x));
+      const stops = list.length ? list : ['اختر فئة للانطلاق'];
+      const el = document.getElementById('route');
+      el.innerHTML = stops.map((s,i)=>`<div class="stop ${i===0?'done':''}">${i+1}. ${s}</div>`).join('<span class="muted">←</span>');
+    }
+
+    function renderAll(){
+      makePalette('c1', ()=>c1, v=>c1=v);
+      makePalette('c2', ()=>c2, v=>c2=v);
+      document.getElementById('t1Name').style.borderColor = c1;
+      document.getElementById('t2Name').style.borderColor = c2;
+      document.querySelectorAll('.mode').forEach(m=>{
+        m.classList.toggle('active', m.dataset.game === game);
+      });
+      const banBtn = document.getElementById('toggleBanBtn');
+      banBtn.textContent = banMode ? 'وضع الحظر: مفعل (اضغط فئة)' : 'وضع الحظر: مغلق';
+      renderCats();
+      renderRoute();
+    }
+
+    document.querySelectorAll('.mode').forEach(m=>{
+      m.onclick = ()=>{ game = m.dataset.game; renderAll(); };
+    });
+
+    document.getElementById('toggleBanBtn').onclick = ()=>{ banMode = !banMode; renderAll(); };
+
+    document.getElementById('randomBtn').onclick = ()=>{
+      const avail = categories.filter(c=>!banned.has(c)).sort(()=>Math.random()-0.5);
+      picked = new Set(avail.slice(0,3));
+      renderAll();
+    };
+
+    let timer = null;
+    document.getElementById('startBtn').onclick = ()=>{
+      const list = [...picked].filter(x=>!banned.has(x));
+      if(!list.length){ alert('اختر فئة واحدة على الأقل'); return; }
+      const t1 = document.getElementById('t1Name').value.trim() || 'الفريق الأول';
+      const t2 = document.getElementById('t2Name').value.trim() || 'الفريق الثاني';
+      const mT1 = document.getElementById('mT1');
+      const mT2 = document.getElementById('mT2');
+      mT1.textContent = t1; mT1.style.color = c1;
+      mT2.textContent = t2; mT2.style.color = c2;
+      document.getElementById('mMode').textContent = 'الطور: ' + game;
+      document.getElementById('mCats').textContent = 'الفئات: ' + list.join('، ');
+      let n = 3;
+      const countEl = document.getElementById('count');
+      countEl.textContent = n;
+      document.getElementById('overlay').classList.add('show');
+      clearInterval(timer);
+      timer = setInterval(()=>{
+        n--;
+        if(n>0){ countEl.textContent = n; }
+        else {
+          clearInterval(timer);
+          countEl.textContent = 'انطلق!';
+          setTimeout(()=>document.getElementById('overlay').classList.remove('show'), 700);
+        }
+      }, 800);
+    };
+
+    document.getElementById('cancelBtn').onclick = ()=>{
+      clearInterval(timer);
+      document.getElementById('overlay').classList.remove('show');
+    };
+
+    renderAll();
+  </script>
+</body>
+</html>
