@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>سين جيم — جاهز للعب</title>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --card: #1e293b;
+      --border: #334155;
+      --accent: #f59e0b;
+      --accent-dark: #d97706;
+      --accent-soft: rgba(245, 158, 11, 0.14);
+      --danger: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Tajawal', sans-serif; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      background: radial-gradient(circle at top, #172554 0%, var(--bg) 52%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .container { width: 100%; max-width: 1080px; }
+    .screen { display: none; flex-direction: column; gap: 18px; }
+    .screen.active { display: flex; }
+
+    .topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+
+    .step-pill {
+      background: var(--accent-soft);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: var(--accent);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .hero-card {
+      background: rgba(17, 24, 39, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 38px 22px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      margin-top: 20px;
+    }
+
+    .hero-card h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 800; }
+    .hero-card p { max-width: 600px; color: var(--muted); line-height: 1.75; }
+
+    .panel {
+      background: rgba(17, 24, 39, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .panel-title { font-size: 1.15rem; font-weight: 800; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+
+    .names-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+    .field label { display: block; color: var(--muted); font-weight: 700; margin-bottom: 6px; }
+    .field input {
+      width: 100%; background: var(--card); border: 1.5px solid var(--border); color: var(--text);
+      border-radius: 14px; padding: 13px 15px; font-size: 1.02rem; font-weight: 700; outline: none;
+    }
+    .field input:focus { border-color: var(--accent); }
+
+    .section-block {
+      background: #f8fafc;
+      color: #0f172a;
+      border-radius: 20px;
+      padding: 18px 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      border: 2px solid #cbd5e1;
+    }
+
+    .section-ribbon {
+      align-self: center;
+      background: #f97316;
+      color: #fff;
+      font-weight: 800;
+      font-size: 1rem;
+      padding: 6px 22px;
+      border-radius: 999px;
+      box-shadow: 0 4px 12px rgba(249, 115, 22, 0.25);
+    }
+
+    .tiles-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+      gap: 12px;
+    }
+
+    .tile-card {
+      background: #ffffff;
+      border: 2.5px solid #e2e8f0;
+      border-radius: 14px;
+      overflow: hidden;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+
+    .tile-card:hover { transform: translateY(-2px); }
+    .tile-card.selected { border-color: #f97316; box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.22); }
+
+    .tile-art {
+      height: 86px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.3rem;
+      color: #fff;
+    }
+
+    .tile-label {
+      background: #f97316;
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.85rem;
+      text-align: center;
+      padding: 6px 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tile-card.selected .tile-label { background: #0f172a; color: var(--accent); }
+
+    .modes-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+    .mode-card { background: var(--card); border: 2px solid var(--border); border-radius: 16px; padding: 16px; cursor: pointer; }
+    .mode-card.selected { border-color: var(--accent); background: rgba(245, 158, 11, 0.1); }
+    .mode-card h3 { font-size: 1.1rem; font-weight: 800; margin-bottom: 4px; }
+    .mode-card p { color: var(--muted); font-size: 0.88rem; line-height: 1.5; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+      color: #000; border: none; border-radius: 14px; padding: 15px 20px; font-size: 1.12rem; font-weight: 800; cursor: pointer; width: 100%;
+    }
+    .btn-ghost {
+      background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 12px; padding: 9px 14px; font-size: 0.9rem; font-weight: 700; cursor: pointer;
+    }
+
+    .error-box { display: none; background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.45); color: #fca5a5; padding: 11px; border-radius: 12px; font-weight: 700; text-align: center; }
+    .error-box.show { display: block; }
+
+    .scoreboard {
+      display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 16px;
+    }
+    .team-box { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .team-name { font-size: 1.08rem; font-weight: 800; color: var(--accent); }
+    .team-score { font-size: 1.9rem; font-weight: 800; }
+    .score-adjust { display: flex; gap: 6px; }
+    .score-adjust button { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 4px 10px; font-weight: 800; cursor: pointer; }
+    .lifelines-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+    .life-btn { background: var(--card); color: var(--text); border: 1px solid rgba(245, 158, 11, 0.45); border-radius: 999px; padding: 5px 10px; font-size: 0.78rem; font-weight: 800; cursor: pointer; }
+    .life-btn.armed { background: var(--accent); color: #000; }
+    .life-btn.used { opacity: 0.3; text-decoration: line-through; cursor: default; }
+    .vs-box { background: var(--card); border: 1px solid var(--border); color: var(--accent); padding: 10px 14px; border-radius: 14px; font-weight: 800; text-align: center; }
+
+    .board-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+    .board-card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; }
+    .board-banner { height: 82px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; border-bottom: 1px solid var(--border); }
+    .board-banner small { display: block; color: #e2e8f0; font-size: 0.85rem; font-weight: 700; }
+    .board-banner h3 { font-size: 1.15rem; font-weight: 800; }
+    .board-banner span { font-size: 2rem; }
+    .board-body { padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .pts-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .pt-btn { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 12px; padding: 12px 6px; font-size: 1.05rem; font-weight: 800; cursor: pointer; }
+    .pt-btn:disabled { opacity: 0.25; text-decoration: line-through; cursor: default; }
+    .special-btn { background: var(--accent-soft); color: var(--accent); border: 1.5px dashed var(--accent); border-radius: 12px; padding: 10px; font-weight: 800; cursor: pointer; }
+    .special-btn:disabled { opacity: 0.25; cursor: default; }
+
+    .modal-overlay { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.92); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 200; }
+    .modal-overlay.active { display: flex; }
+    .modal-box { background: var(--surface); border: 1px solid var(--border); border-radius: 22px; width: 100%; max-width: 640px; padding: 22px; display: flex; flex-direction: column; gap: 14px; text-align: center; max-height: 92vh; overflow-y: auto; }
+    .modal-meta { display: flex; justify-content: space-between; align-items: center; font-weight: 800; color: var(--muted); }
+    .pts-badge { background: var(--accent); color: #000; padding: 4px 12px; border-radius: 999px; }
+    .timer-bar { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; background: var(--card); padding: 10px; border-radius: 14px; }
+    .timer-num { font-size: 2rem; font-weight: 800; min-width: 62px; }
+    .timer-num.danger { color: var(--danger); }
+    .question-text { font-size: 1.4rem; font-weight: 800; line-height: 1.65; }
+    .lifeline-notice { display: none; background: var(--accent-soft); border: 1px solid var(--accent); color: var(--accent); padding: 10px; border-radius: 12px; font-weight: 800; }
+    .lifeline-notice.show { display: block; }
+    .answer-box { display: none; background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(16, 185, 129, 0.45); color: #a7f3d0; padding: 14px; border-radius: 14px; font-size: 1.18rem; font-weight: 800; }
+    .answer-box.show { display: block; }
+    .award-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .award-btn { background: var(--card); color: var(--text); border: 1.5px solid var(--accent); border-radius: 12px; padding: 12px; font-size: 1rem; font-weight: 800; cursor: pointer; }
+    .award-btn:hover { background: var(--accent); color: #000; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <section id="screen-welcome" class="screen active">
+      <div class="hero-card">
+        <span class="step-pill">نسخة جاهزة للعب</span>
+        <h1>تحدّي سين جيم</h1>
+        <p>شغّل الملف مباشرة، اختر 6 فئات من الأقسام، وابدأ اللعب مع عدّاد ووسائل مساعدة وسحب عشوائي للأسئلة.</p>
+        <div style="width:100%; max-width:400px;">
+          <button class="btn-primary" onclick="goTo('screen-names')">بدء اللعب</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-names" class="screen">
+      <div class="topbar">
+        <button class="btn-ghost" onclick="goTo('screen-welcome')">الترحيب</button>
+        <span class="step-pill">الخطوة 1 من 3</span>
+      </div>
+      <div class="panel">
+        <div class="panel-title">أسماء الفريقين</div>
+        <div class="names-grid">
+          <div class="field">
+            <label for="team1-input">الفريق الأول</label>
+            <input id="team1-input" type="text" value="الفريق الأول" maxlength="24" />
+          </div>
+          <div class="field">
+            <label for="team2-input">الفريق الثاني</label>
+            <input id="team2-input" type="text" value="الفريق الثاني" maxlength="24" />
+          </div>
+        </div>
+        <button class="btn-primary" onclick="goTo('screen-setup')">التالي: اختيار الفئات والطور</button>
+      </div>
+    </section>
+
+    <section id="screen-setup" class="screen">
+      <div class="topbar">
+        <button class="btn-ghost" onclick="goTo('screen-names')">تعديل الأسماء</button>
+        <span class="step-pill" id="subcat-counter">المحدد: 0 / 6</span>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title"><span>اختر 6 فئات فرعية من الأقسام</span></div>
+        <div id="sections-picker" style="display:flex; flex-direction:column; gap:16px;"></div>
+        <div class="error-box" id="setup-error"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">نظام الجلسة (الطور)</div>
+        <div class="modes-grid">
+          <div class="mode-card selected" data-mode="classic" onclick="selectMode('classic', this)">
+            <h3>كلاسيكي</h3>
+            <p>أسئلة معلومات مباشرة متدرجة (200 / 400 / 600).</p>
+          </div>
+          <div class="mode-card" data-mode="fastest" onclick="selectMode('fastest', this)">
+            <h3>من الأسرع</h3>
+            <p>أسئلة سرعة وحسم مفتوحة للجميع.</p>
+          </div>
+          <div class="mode-card" data-mode="knockout" onclick="selectMode('knockout', this)">
+            <h3>القاضية</h3>
+            <p>أسئلة حاسمة مع إمكانية خصم النقاط.</p>
+          </div>
+          <div class="mode-card" data-mode="auction" onclick="selectMode('auction', this)">
+            <h3>المزاد</h3>
+            <p>تحدّي مزايدة خاص يعتمد على أعلى عرض.</p>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn-primary" onclick="startSession()">دخول الجلسة</button>
+    </section>
+
+    <section id="screen-game" class="screen">
+      <div class="topbar">
+        <button class="btn-ghost" onclick="goTo('screen-setup')">تغيير الفئات / الطور</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn-ghost" onclick="reshuffleSession()">تبديل الأسئلة</button>
+          <button class="btn-ghost" onclick="resetScores()">تصفير النقاط</button>
+        </div>
+      </div>
+
+      <div class="scoreboard">
+        <div class="team-box">
+          <div class="team-name" id="lbl-team1">الفريق الأول</div>
+          <div class="team-score" id="score-team1">0</div>
+          <div class="score-adjust">
+            <button onclick="adjustScore('t1', 100)">+100</button>
+            <button onclick="adjustScore('t1', -100)">-100</button>
+          </div>
+          <div class="lifelines-row" id="lifelines-t1"></div>
+        </div>
+        <div class="vs-box" id="mode-badge">VS</div>
+        <div class="team-box">
+          <div class="team-name" id="lbl-team2">الفريق الثاني</div>
+          <div class="team-score" id="score-team2">0</div>
+          <div class="score-adjust">
+            <button onclick="adjustScore('t2', 100)">+100</button>
+            <button onclick="adjustScore('t2', -100)">-100</button>
+          </div>
+          <div class="lifelines-row" id="lifelines-t2"></div>
+        </div>
+      </div>
+
+      <div class="board-grid" id="board-grid"></div>
+    </section>
+  </div>
+
+  <div class="modal-overlay" id="question-modal">
+    <div class="modal-box">
+      <div class="modal-meta">
+        <span id="modal-cat">الفئة</span>
+        <span class="pts-badge" id="modal-pts">200 نقطة</span>
+      </div>
+      <div class="timer-bar">
+        <div class="timer-num" id="timer-num">60</div>
+        <button class="btn-ghost" id="timer-toggle" onclick="toggleTimer()">إيقاف مؤقت</button>
+        <button class="btn-ghost" onclick="resetTimer()">إعادة الوقت</button>
+      </div>
+      <div class="lifeline-notice" id="lifeline-notice"></div>
+      <div class="question-text" id="modal-question">نص السؤال</div>
+      <div class="answer-box" id="modal-answer">الإجابة</div>
+      <button class="btn-primary" onclick="revealAnswer()">إظهار الإجابة</button>
+      <div class="award-grid">
+        <button class="award-btn" id="award-t1" onclick="award('t1')">+ للفريق الأول</button>
+        <button class="award-btn" id="award-t2" onclick="award('t2')">+ للفريق الثاني</button>
+      </div>
+      <div class="award-grid" id="penalty-grid" style="display:none;">
+        <button class="btn-ghost" style="color:#fca5a5;" id="pen-t1" onclick="penalize('t1')">خصم من الأول</button>
+        <button class="btn-ghost" style="color:#fca5a5;" id="pen-t2" onclick="penalize('t2')">خصم من الثاني</button>
+      </div>
+      <button class="btn-ghost" onclick="closeModal()">إغلاق بدون نقاط</button>
+    </div>
+  </div>
+
+  <script>
+    const MODE_NAMES = { classic: 'كلاسيكي', fastest: 'من الأسرع', knockout: 'القاضية', auction: 'المزاد' };
+    const LIFELINE_DEFS = [
+      { id: 'double', label: 'دبل ×2' },
+      { id: 'swap', label: 'قلب السؤال' },
+      { id: 'friend', label: 'اتصال بصديق' }
+    ];
+
+    const SECTIONS = [
+      {
+        id: 'saudi',
+        title: 'السعودية',
+        bg: 'linear-gradient(135deg, #065f46, #0f172a)',
+        subs: [
+          { id: 'sa_dialects', title: 'لهجات سعودية', icon: '🗺️',
+            q200: [{ q: 'وش معنى كلمة «يمديه» في اللهجة السعودية؟', a: 'يقدر أو يلحق على الوقت' }, { q: 'وش معنى «عساه»؟', a: 'دعاء بالخير أو التمني' }],
+            q400: [{ q: 'وش معنى «يبطي»؟', a: 'يتأخر أو يطول' }, { q: 'كلمة «دوك» وش تعني؟', a: 'خذ أو تفضل' }],
+            q600: [{ q: 'وش معنى «هقوتي»؟', a: 'ظني أو توقعي' }, { q: 'وش معنى «ماتقصر»؟', a: 'كفيت ووفيت' }],
+            special: [{ q: 'وش معنى «العلوم» في بداية المجلس؟', a: 'الأخبار والسلام' }]
+          },
+          { id: 'sa_riyadh_season', title: 'موسم الرياض', icon: '🎆',
+            q200: [{ q: 'في أي مدينة يقام موسم الرياض؟', a: 'الرياض' }, { q: 'ما هو شعار موسم الرياض الأشهر؟', a: 'Big Time' }],
+            q400: [{ q: 'أي منطقة تشتهر بالبوليفارد؟', a: 'بوليفارد سيتي / بوليفارد وورلد' }, { q: 'هل موسم الرياض موسم سنوي؟', a: 'نعم' }],
+            q600: [{ q: 'اذكر منطقة مخصصة للعروض والفعاليات في الموسم.', a: 'بوليفارد سيتي' }, { q: 'ما هو الطابع العام لموسم الرياض؟', a: 'الترفيه والفعاليات الكبرى' }],
+            special: [{ q: 'أي دولة تستضيف فعاليات موسم الرياض؟', a: 'السعودية' }]
+          },
+          { id: 'sa_coffee_sweets', title: 'حلا وقهوة', icon: '☕',
+            q200: [{ q: 'ما المكون الأساسي للقهوة السعودية؟', a: 'البن المحمص الفاتح والهيل' }, { q: 'بماذا تُقدم القهوة السعودية عادة؟', a: 'الدلة والفنجان' }],
+            q400: [{ q: 'ما المدينة السعودية المشهورة بالكليجا؟', a: 'القصيم (بريدة)' }, { q: 'ما الحلوى التقليدية بالتمر والدقيق؟', a: 'المعمول' }],
+            q600: [{ q: 'لماذا يُهز الفنجان عند الاكتفاء؟', a: 'لإخبار المضيف بالاكتفاء' }, { q: 'ما اسم الفنجان الأول في الضيافة؟', a: 'فنجان الهيف أو الكيف' }],
+            special: [{ q: 'ما المشروب المرافق للتمر في الضيافة؟', a: 'القهوة السعودية' }]
+          },
+          { id: 'sa_haramain', title: 'الحرمين', icon: '🕋',
+            q200: [{ q: 'أين يقع المسجد الحرام؟', a: 'مكة المكرمة' }, { q: 'أين يقع المسجد النبوي؟', a: 'المدينة المنورة' }],
+            q400: [{ q: 'ما اسم البئر الشهيرة داخل المسجد الحرام؟', a: 'بئر زمزم' }, { q: 'ما اسم الحجر في أحد أركان الكعبة؟', a: 'الحجر الأسود' }],
+            q600: [{ q: 'ما اسم السعي بين الصفا والمروة؟', a: 'السعي' }, { q: 'ما هي الروضة الشريفة؟', a: 'ما بين المنبر والبيت النبوي' }],
+            special: [{ q: 'كم عدد أبواب الكعبة المشرفة حالياً؟', a: 'باب واحد' }]
+          },
+          { id: 'sa_emblems', title: 'شعارات سعودية', icon: '⚔️',
+            q200: [{ q: 'ما الرمزان في شعار المملكة؟', a: 'النخلة والسيفان' }, { q: 'ما لون العلم السعودي؟', a: 'أخضر' }],
+            q400: [{ q: 'ماذا ترمز النخلة؟', a: 'الحيوية والنماء' }, { q: 'هل يُنكّس العلم السعودي؟', a: 'لا' }],
+            q600: [{ q: 'ما اسم العملة السعودية؟', a: 'الريال السعودي' }, { q: 'متى يوم التأسيس؟', a: '22 فبراير' }],
+            special: [{ q: 'متى اليوم الوطني السعودي؟', a: '23 سبتمبر' }]
+          }
+        ]
+      },
+      {
+        id: 'football',
+        title: 'كرة قدم',
+        bg: 'linear-gradient(135deg, #1d4ed8, #0f172a)',
+        subs: [
+          { id: 'roshn', title: 'دوري روشن', icon: '⚽',
+            q200: [{ q: 'ما لقب الهلال؟', a: 'الزعيم' }, { q: 'ما لون الأهلي الأساسي؟', a: 'الأخضر' }],
+            q400: [{ q: 'ما ملعب النصر؟', a: 'الأول بارك' }, { q: 'ما لقب الاتحاد؟', a: 'العميد' }],
+            q600: [{ q: 'متى بدأ دوري المحترفين؟', a: '2008-2009' }, { q: 'ما لقب الفتح؟', a: 'النموذجي' }],
+            special: [{ q: 'أول بطل للدوري الممتاز؟', a: 'الهلال' }]
+          },
+          { id: 'epl', title: 'الدوري الإنجليزي', icon: '🏆',
+            q200: [{ q: 'ملعب ليفربول؟', a: 'أنفيلد' }, { q: 'لقب مانشستر يونايتد؟', a: 'الشياطين الحمر' }],
+            q400: [{ q: 'مدرب آرسنال التاريخي؟', a: 'آرسين فينغر' }, { q: 'لون تشيلسي الأساسي؟', a: 'الأزرق' }],
+            q600: [{ q: 'عدد أندية الدوري؟', a: '20' }, { q: 'اللا هزيمة؟', a: 'آرسنال' }],
+            special: [{ q: 'ملعب مانشستر سيتي؟', a: 'الاتحاد' }]
+          }
+        ]
+      },
+      {
+        id: 'investigation',
+        title: 'التحقيق',
+        bg: 'linear-gradient(135deg, #4c1d95, #0f172a)',
+        subs: [
+          { id: 'forensics', title: 'أدلة ومسرح جريمة', icon: '🕵️',
+            q200: [{ q: 'علم دراسة البصمات؟', a: 'علم البصمات' }, { q: 'أول إجراء في مسرح الجريمة؟', a: 'تطويق المسرح' }],
+            q400: [{ q: 'كاشف الدم الخفي؟', a: 'اللومينول' }, { q: 'معنى Alibi؟', a: 'حجة الغياب' }],
+            q600: [{ q: 'علم المقذوفات؟', a: 'دراسة حركة المقذوفات' }, { q: 'سلسلة الحفظ؟', a: 'توثيق انتقال الدليل' }],
+            special: [{ q: 'مبتكر شارلوك هولمز؟', a: 'آرثر كونان دويل' }]
+          }
+        ]
+      }
+    ];
+
+    const ALL_SUBS = SECTIONS.flatMap(sec => sec.subs.map(s => ({ ...s, sectionTitle: sec.title, bg: sec.bg })));
+    let selectedSubIds = new Set(['sa_dialects', 'sa_riyadh_season', 'sa_haramain', 'roshn', 'forensics', 'sa_emblems']);
+    let selectedMode = 'classic';
+    let teamNames = { t1: 'الفريق الأول', t2: 'الفريق الثاني' };
+    let scores = { t1: 0, t2: 0 };
+    let lifelines = { t1: { double: false, swap: false, friend: false }, t2: { double: false, swap: false, friend: false } };
+    let armedDoubleTeam = null;
+    let sessionDeck = {};
+    let usedKeys = new Set();
+
+    let currentModal = null, timerId = null, initialSeconds = 60, secondsLeft = 60, isPaused = false;
+
+    function goTo(id) {
+      if (id === 'screen-setup') {
+        teamNames.t1 = document.getElementById('team1-input').value.trim() || 'الفريق الأول';
+        teamNames.t2 = document.getElementById('team2-input').value.trim() || 'الفريق الثاني';
+      }
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    function renderSectionsPicker() {
+      const wrap = document.getElementById('sections-picker');
+      wrap.innerHTML = '';
+      SECTIONS.forEach(sec => {
+        const block = document.createElement('div');
+        block.className = 'section-block';
+        const tiles = sec.subs.map(sub => {
+          const active = selectedSubIds.has(sub.id) ? 'selected' : '';
+          return `
+            <div class="tile-card ${active}" onclick="toggleSub('${sub.id}')">
+              <div class="tile-art" style="background:${sec.bg};">${sub.icon}</div>
+              <div class="tile-label">${sub.title}</div>
+            </div>
+          `;
+        }).join('');
+        block.innerHTML = `<div class="section-ribbon">${sec.title}</div><div class="tiles-grid">${tiles}</div>`;
+        wrap.appendChild(block);
+      });
+      document.getElementById('subcat-counter').textContent = `المحدد: ${selectedSubIds.size} / 6`;
+      document.getElementById('setup-error').classList.remove('show');
+    }
+
+    function toggleSub(id) {
+      if (selectedSubIds.has(id)) selectedSubIds.delete(id);
+      else {
+        if (selectedSubIds.size >= 6) {
+          const box = document.getElementById('setup-error');
+          box.textContent = 'اختر 6 فئات فرعية فقط؛ ألغِ تحديد واحدة أولاً.';
+          box.classList.add('show');
+          return;
+        }
+        selectedSubIds.add(id);
+      }
+      renderSectionsPicker();
+    }
+
+    function selectMode(mode, el) {
+      selectedMode = mode;
+      document.querySelectorAll('.mode-card').forEach(c => c.classList.remove('selected'));
+      el.classList.add('selected');
+    }
+
+    function pickRandom(arr, excludeQ = null) {
+      const filtered = excludeQ ? arr.filter(x => x.q !== excludeQ) : arr;
+      const src = filtered.length ? filtered : arr;
+      return src[Math.floor(Math.random() * src.length)];
+    }
+
+    function buildSessionDeck() {
+      sessionDeck = {};
+      usedKeys.clear();
+      ALL_SUBS.forEach(sub => {
+        sessionDeck[sub.id] = {
+          200: pickRandom(sub.q200),
+          400: pickRandom(sub.q400),
+          600: pickRandom(sub.q600),
+          special: pickRandom(sub.special)
+        };
+      });
+    }
+
+    function startSession() {
+      if (selectedSubIds.size !== 6) {
+        const box = document.getElementById('setup-error');
+        box.textContent = 'لازم تختار 6 فئات فرعية بالضبط قبل بدء الجلسة.';
+        box.classList.add('show');
+        return;
+      }
+      teamNames.t1 = document.getElementById('team1-input').value.trim() || 'الفريق الأول';
+      teamNames.t2 = document.getElementById('team2-input').value.trim() || 'الفريق الثاني';
+      scores = { t1: 0, t2: 0 };
+      lifelines = { t1: { double: false, swap: false, friend: false }, t2: { double: false, swap: false, friend: false } };
+      armedDoubleTeam = null;
+      buildSessionDeck();
+      renderScoreboard();
+      renderBoard();
+      goTo('screen-game');
+    }
+
+    function reshuffleSession() { buildSessionDeck(); renderBoard(); }
+    function resetScores() { scores = { t1: 0, t2: 0 }; armedDoubleTeam = null; buildSessionDeck(); renderScoreboard(); renderBoard(); }
+    function adjustScore(team, delta) { scores[team] += delta; renderScoreboard(); }
+
+    function renderScoreboard() {
+      document.getElementById('lbl-team1').textContent = teamNames.t1;
+      document.getElementById('lbl-team2').textContent = teamNames.t2;
+      document.getElementById('score-team1').textContent = scores.t1;
+      document.getElementById('score-team2').textContent = scores.t2;
+      document.getElementById('mode-badge').textContent = MODE_NAMES[selectedMode];
+
+      ['t1', 't2'].forEach(team => {
+        const row = document.getElementById(`lifelines-${team}`);
+        row.innerHTML = '';
+        LIFELINE_DEFS.forEach(def => {
+          const used = lifelines[team][def.id];
+          const armed = def.id === 'double' && armedDoubleTeam === team;
+          const btn = document.createElement('button');
+          btn.className = `life-btn ${used ? 'used' : ''} ${armed ? 'armed' : ''}`;
+          btn.textContent = def.label;
+          btn.disabled = used;
+          btn.onclick = () => activateLifeline(team, def.id);
+          row.appendChild(btn);
+        });
+      });
+    }
+
+    function activateLifeline(team, id) {
+      if (lifelines[team][id]) return;
+      if (id === 'double') { armedDoubleTeam = armedDoubleTeam === team ? null : team; renderScoreboard(); return; }
+      if (!currentModal) return;
+      lifelines[team][id] = true;
+      if (id === 'swap') {
+        const sub = ALL_SUBS.find(s => s.id === currentModal.subId);
+        const pool = currentModal.slot === 'special' ? sub.special : sub[`q${currentModal.slot}`];
+        const nextQ = pickRandom(pool, currentModal.item.q);
+        currentModal.item = nextQ;
+        sessionDeck[sub.id][currentModal.slot] = nextQ;
+        document.getElementById('modal-question').textContent = nextQ.q;
+        document.getElementById('modal-answer').textContent = nextQ.a;
+        showNotice(`${teamNames[team]} استخدم «قلب السؤال».`);
+      } else showNotice(`${teamNames[team]} استخدم «اتصال بصديق».`);
+      renderScoreboard();
+    }
+
+    function showNotice(txt) { const n = document.getElementById('lifeline-notice'); n.textContent = txt; n.classList.add('show'); }
+
+    function renderBoard() {
+      const grid = document.getElementById('board-grid');
+      grid.innerHTML = '';
+      const chosen = ALL_SUBS.filter(s => selectedSubIds.has(s.id));
+      chosen.forEach(sub => {
+        const card = document.createElement('div');
+        card.className = 'board-card';
+        const ptsHtml = [200, 400, 600].map(pts => {
+          const key = `${selectedMode}-${sub.id}-${pts}`;
+          return `<button class="pt-btn" ${usedKeys.has(key) ? 'disabled' : ''} onclick="openQuestion('${sub.id}', ${pts})">${pts}</button>`;
+        }).join('');
+        const sKey = `${selectedMode}-${sub.id}-special`;
+        card.innerHTML = `
+          <div class="board-banner" style="background:${sub.bg}">
+            <div><small>${sub.sectionTitle}</small><h3>${sub.title}</h3></div>
+            <span>${sub.icon}</span>
+          </div>
+          <div class="board-body">
+            <div class="pts-grid">${ptsHtml}</div>
+            <button class="special-btn" ${usedKeys.has(sKey) ? 'disabled' : ''} onclick="openQuestion('${sub.id}', 'special')">سؤال 300 خاص</button>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function openQuestion(subId, slot) {
+      const sub = ALL_SUBS.find(s => s.id === subId);
+      const basePts = slot === 'special' ? 300 : slot;
+      const finalPts = basePts * (armedDoubleTeam ? 2 : 1);
+      const item = sessionDeck[subId][slot];
+
+      currentModal = { subId, slot, key: `${selectedMode}-${subId}-${slot}`, finalPts, item };
+      document.getElementById('modal-cat').textContent = `${sub.sectionTitle} · ${sub.title}`;
+      document.getElementById('modal-pts').textContent = `${finalPts} نقطة`;
+      document.getElementById('modal-question').textContent = selectedMode === 'auction' ? `تحدّي مزايدة (أعلى عرض): ${item.q}` : item.q;
+      document.getElementById('modal-answer').textContent = item.a;
+      document.getElementById('modal-answer').classList.remove('show');
+      document.getElementById('lifeline-notice').classList.remove('show');
+      if (armedDoubleTeam) showNotice(`تم تفعيل الدبل ×2 لـ ${teamNames[armedDoubleTeam]}.`);
+
+      document.getElementById('award-t1').textContent = `+${finalPts} لـ ${teamNames.t1}`;
+      document.getElementById('award-t2').textContent = `+${finalPts} لـ ${teamNames.t2}`;
+      document.getElementById('penalty-grid').style.display = selectedMode === 'knockout' ? 'grid' : 'none';
+      document.getElementById('pen-t1').textContent = `خصم ${finalPts} من ${teamNames.t1}`;
+      document.getElementById('pen-t2').textContent = `خصم ${finalPts} من ${teamNames.t2}`;
+
+      initialSeconds = slot === 'special' ? 30 : 60;
+      secondsLeft = initialSeconds;
+      startTimer();
+      document.getElementById('question-modal').classList.add('active');
+    }
+
+    function startTimer() {
+      clearInterval(timerId); isPaused = false; document.getElementById('timer-toggle').textContent = 'إيقاف مؤقت'; renderTimer();
+      timerId = setInterval(() => { if (!isPaused) { secondsLeft--; renderTimer(); if (secondsLeft <= 0) clearInterval(timerId); } }, 1000);
+    }
+    function toggleTimer() { isPaused = !isPaused; document.getElementById('timer-toggle').textContent = isPaused ? 'استئناف' : 'إيقاف مؤقت'; }
+    function resetTimer() { secondsLeft = initialSeconds; startTimer(); }
+    function renderTimer() { const el = document.getElementById('timer-num'); el.textContent = Math.max(0, secondsLeft); el.classList.toggle('danger', secondsLeft <= 5 && secondsLeft > 0); }
+    function revealAnswer() { document.getElementById('modal-answer').classList.add('show'); }
+    function award(team) { if (!currentModal) return; scores[team] += currentModal.finalPts; finishQuestion(); }
+    function penalize(team) { if (!currentModal) return; scores[team] -= currentModal.finalPts; finishQuestion(); }
+    function finishQuestion() { if (armedDoubleTeam) { lifelines[armedDoubleTeam].double = true; armedDoubleTeam = null; } usedKeys.add(currentModal.key); renderScoreboard(); renderBoard(); closeModal(); }
+    function closeModal() { clearInterval(timerId); currentModal = null; document.getElementById('question-modal').classList.remove('active'); }
+
+    renderSectionsPicker();
+  </script>
+</body>
+</html>
